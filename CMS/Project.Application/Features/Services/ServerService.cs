@@ -79,12 +79,14 @@ namespace Project.Application.Features.Services
 
         public async Task Create(CreateServerDTO input)
         {
+            ServerConfig.ValidateForSave(input.Config);
             var model = _mapper.Map<Server>(input);
             model.DomainDateTime = DateTime.UtcNow;
             await _serverRepository.Add(model);
         }
         public async Task Edit(EditServerDTO input)
         {
+            ServerConfig.ValidateForSave(input.Config);
             var model = await _serverRepository.SingleOrDefaultAsync(x => x.Id == input.ItemId);
             model.Ip = input.Ip;
             model.ServerName = input.ServerName;
@@ -113,6 +115,7 @@ namespace Project.Application.Features.Services
         {
             var server = await _serverRepository.SingleOrDefaultAsync(x => x.Id == id);
 
+            ServerConfig.ValidateForSave(server.Config);
             var dto = _mapper.Map<CreateServerDTO>(server);
 
             dto.ServerName += $" (Sample Of Id ={id})";
@@ -142,7 +145,7 @@ namespace Project.Application.Features.Services
 
             var dto = _mapper.Map<ServerDTO>(server);
 
-            dto.Config = UpdateConfig(dto.Config, dto.ConfigKey, dto.ConfigValue);
+            dto.Config = ServerConfig.Render(dto.Config, dto.ConfigKey, dto.ConfigValue);
 
             return dto;
         }
@@ -215,11 +218,6 @@ namespace Project.Application.Features.Services
             }
             return Task.FromResult(server);
 
-        }
-
-        private static string UpdateConfig(string config, string configKey, string configValue)
-        {
-            return config.Replace("@" + configKey, DateTime.Now.Ticks.ToString() + "." + configValue);
         }
 
         public async Task<ServerDTO> Detail(int id)

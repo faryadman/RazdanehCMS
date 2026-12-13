@@ -115,3 +115,29 @@ test('an unexpected response shape does not erase the previously displayed serve
     assert.equal(app.rows.length, 1);
     assert.match(app.alerts[0], /پاسخ واکشی اطلاعات سرورها معتبر نیست/);
 });
+
+test('TCP displays the linked redirect independently of outbound order', () => {
+    const app = loadRenderer();
+    const config = JSON.stringify({ outbounds: [
+        { tag: 'direct', settings: { redirect: 'wrong.invalid:80' } },
+        { tag: 'proxy', settings: { vnext: [{ address: '127.0.0.1' }] },
+          streamSettings: { sockopt: { dialerProxy: 'transport' } } },
+        { tag: 'transport', settings: { redirect: 'example.invalid:27774' } }
+    ] });
+    app.context.renderservers([server({ config })]);
+    const cell = app.rows[0].cells[4];
+    assert.match(cell, /Redirect: example\.invalid:27774/);
+    assert.doesNotMatch(cell, /wrong|127\.0\.0\.1/);
+});
+
+test('missing transport falls back to escaped address and TLS takes priority', () => {
+    const app = loadRenderer();
+    const proxy = { tag: 'proxy', settings: { vnext: [{ address: '<b>test</b>' }] },
+        streamSettings: { sockopt: { dialerProxy: 'missing' } } };
+    const config = JSON.stringify({ outbounds: [proxy] });
+    proxy.streamSettings.tlsSettings = { serverName: 'tls.invalid' };
+    app.context.renderservers([server({ config }), server({ id: 43, config: JSON.stringify({ outbounds: [proxy] }) })]);
+    assert.match(app.rows[0].cells[4], /Address: &lt;b&gt;/);
+    assert.match(app.rows[1].cells[4], /tls\.invalid/);
+    assert.doesNotMatch(app.rows[1].cells[4], /Address:/);
+});

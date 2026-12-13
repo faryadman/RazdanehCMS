@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Caching.Memory;
 using Project.Application.DTOs.Server;
 using Project.Application.Features.Interfaces;
+using Project.Application.Features.Services;
 
 namespace Project.Web.AndroidAppsProject.Areas.Admin.Controllers
 {
@@ -44,16 +45,29 @@ namespace Project.Web.AndroidAppsProject.Areas.Admin.Controllers
             var data = await _serverService.GetWithFilter(groupId, appId, isAd, filter);
             return Json(data);
         }
+        private async Task<IActionResult> SaveServer(Func<Task> save, bool duplicate = false)
+        {
+            try
+            {
+                await save();
+                return Json(new { status = "1", message = "done successfully" });
+            }
+            catch (InvalidServerConfigException ex)
+            {
+                // Duplicate uses the status callback. Forms retain their input on HTTP 400.
+                if (duplicate) return Json(new { status = "0", message = ex.Message });
+                return BadRequest(new { errors = new[] { ex.Message } });
+            }
+        }
+
         public async Task<IActionResult> Create(CreateServerDTO input)
         {
-            await _serverService.Create(input);
-            return Json(new { status = "1", message = "done successfully" });
+            return await SaveServer(() => _serverService.Create(input));
         }
         public async Task<IActionResult> CreateAd(CreateServerDTO input)
         {
             input.IsAd = true;
-            await _serverService.Create(input);
-            return Json(new { status = "1", message = "done successfully" });
+            return await SaveServer(() => _serverService.Create(input));
         }
         public async Task<IActionResult> Detail(int id)
         {
@@ -62,13 +76,11 @@ namespace Project.Web.AndroidAppsProject.Areas.Admin.Controllers
         }
         public async Task<IActionResult> Edit(EditServerDTO input)
         {
-            await _serverService.Edit(input);
-            return Json(new { status = "1", message = "done successfully" });
+            return await SaveServer(() => _serverService.Edit(input));
         }
         public async Task<IActionResult> EditAd(EditServerDTO input)
         {
-            await _serverService.Edit(input);
-            return Json(new { status = "1", message = "done successfully" });
+            return await SaveServer(() => _serverService.Edit(input));
         }
         public async Task<IActionResult> ToggleIsAvailableInput(int id)
         {
@@ -82,8 +94,7 @@ namespace Project.Web.AndroidAppsProject.Areas.Admin.Controllers
         }
         public async Task<IActionResult> Duplicate(int id)
         {
-            await _serverService.Duplicate(id);
-            return Json(new { status = "1", message = "done successfully" });
+            return await SaveServer(() => _serverService.Duplicate(id), duplicate: true);
         }
         public async Task<IActionResult> MassDelete(string ids)
         {
