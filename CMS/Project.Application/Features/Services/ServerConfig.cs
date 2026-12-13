@@ -15,6 +15,12 @@ public static class ServerConfig
         AllowDuplicateProperties = false
     };
 
+    public static void ValidateForSave(string? input)
+    {
+        if (!TryRead(input, out _))
+            throw new InvalidServerConfigException();
+    }
+
     public static bool TryRead(string? input, out JsonElement root)
     {
         root = default;
@@ -95,4 +101,10 @@ public static class ServerConfig
         output.Write(bytes, offset, bytes.Length - offset);
         return Encoding.UTF8.GetString(output.GetBuffer(), 0, (int)output.Length);
     }
+}
+
+public sealed class InvalidServerConfigException : Project.Application.Exceptions.BadRequestException
+{
+    public InvalidServerConfigException()
+        : base("کانفیگ ذخیره نشد. JSON را از نظر خالی بودن، خطای نگارشی، کلید تکراری یا عمق بیشتر از ۶۴ بررسی کنید.") { }
 }
