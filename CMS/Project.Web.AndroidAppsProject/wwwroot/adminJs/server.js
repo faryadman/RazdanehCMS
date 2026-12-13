@@ -58,15 +58,28 @@ function escapeServerText(value) {
 }
 
 function readServerConfig(config) {
+    let root;
     try {
-        const settings = JSON.parse(config)?.outbounds?.[0]?.streamSettings;
-        return {
-            serverName: settings?.tlsSettings?.serverName ?? '—',
-            hostName: settings?.wsSettings?.headers?.Host ?? '—'
-        };
+        root = typeof config === 'string' ? JSON.parse(config) : config;
     } catch {
         return { serverName: 'تنظیمات JSON نامعتبر است', hostName: '—' };
     }
+
+    const text = value => typeof value === 'string' ? value.trim() : '';
+    const items = Array.isArray(root?.outbounds) ? root.outbounds : [];
+    const proxies = items.filter(item => item?.tag === 'proxy');
+    const proxy = proxies.length === 1 ? proxies[0] : proxies.length === 0 ? items[0] : null;
+    const stream = proxy?.streamSettings;
+    const hostName = text(stream?.wsSettings?.headers?.Host) || '—';
+    const tlsName = text(stream?.tlsSettings?.serverName);
+    if (tlsName) return { serverName: tlsName, hostName };
+
+    const tag = text(stream?.sockopt?.dialerProxy);
+    const linked = tag ? items.filter(item => item !== proxy && item?.tag === tag) : [];
+    const redirect = linked.length === 1 ? text(linked[0]?.settings?.redirect) : '';
+    const address = text(proxy?.settings?.vnext?.[0]?.address);
+    const serverName = redirect ? 'Redirect: ' + redirect : address ? 'Address: ' + address : '—';
+    return { serverName, hostName };
 }
 
 function renderservers(data) {
