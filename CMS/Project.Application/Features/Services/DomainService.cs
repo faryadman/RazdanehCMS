@@ -137,7 +137,6 @@ namespace Project.Application.Features.Services
             catch (NotFoundException)
             {
                 throw new NotFoundException("دامنه غیرفعال یا حذف شده است.");
-                throw;
             }
             catch (Exception ex)
             {
@@ -170,7 +169,6 @@ namespace Project.Application.Features.Services
             catch (NotFoundException)
             {
                 throw new NotFoundException("دامنه غیرفعال یا حذف شده است.");
-                throw;
             }
             catch (Exception ex)
             {
@@ -208,7 +206,6 @@ namespace Project.Application.Features.Services
             catch (NotFoundException)
             {
                 throw new NotFoundException("دامنه غیرفعال یا حذف شده است.");
-                throw;
             }
             catch (Exception ex)
             {
@@ -315,30 +312,19 @@ namespace Project.Application.Features.Services
                 throw new NotFoundException("سرور یافت نشد");
             }
         }
-        public async Task ChangeSubDomain()
+        public Task ChangeSubDomain() => ForEachActiveServerAsync(ChangeSubDomain);
+
+        public Task ChangeDomain() => ForEachActiveServerAsync(ChangeDomain);
+
+        public Task ChangeTcp() => ForEachActiveServerAsync(ChangeTcp);
+
+        private async Task ForEachActiveServerAsync(Func<string, Task<string>> change)
         {
             var serverIds = await _serverService.GetActiveIds();
             foreach (var id in serverIds)
-            {
-                await ChangeSubDomain(id.ToString());
-            }
+                await change(id.ToString());
         }
-        public async Task ChangeDomain()
-        {
-            var serverIds = await _serverService.GetActiveIds();
-            foreach (var id in serverIds)
-            {
-                await ChangeDomain(id.ToString());
-            }
-        }
-        public async Task ChangeTcp()
-        {
-            var serverIds = await _serverService.GetActiveIds();
-            foreach (var id in serverIds)
-            {
-                await ChangeTcp(id.ToString());
-            }
-        }
+
         public async Task<string> GenerateDnsAsync(string serverId, string expireMinuteOn)
         {
             try

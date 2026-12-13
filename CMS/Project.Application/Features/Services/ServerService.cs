@@ -248,18 +248,15 @@ namespace Project.Application.Features.Services
             }
         }
 
-        public async Task<List<int>> GetAllIds()
-        {
-            var data = await _serverRepository.GetAll();
+        // Keep the existing contract for admin callers.
+        public Task<List<int>> GetAllIds() => GetActiveIds();
 
-            return data.Where(x => x.IsActive && x.IsAvailable).Select(x => x.Id).ToList();
-        }
+        public Task<List<int>> GetActiveIds() =>
+            _serverRepository.GetAllQueryable()
+                .Where(server => server.IsActive && server.IsAvailable)
+                .Select(server => server.Id)
+                .ToListAsync();
 
-        public async Task<List<int>> GetActiveIds()
-        {
-            var data = await _serverRepository.GetAll();
-            return data.Where(x => x.IsActive && x.IsAvailable).Select(x => x.Id).ToList();
-        }
         public async Task ToggleIsAvailableInput(int id)
         {
             var model = await _serverRepository.SingleOrDefaultAsync(x => x.Id == id);

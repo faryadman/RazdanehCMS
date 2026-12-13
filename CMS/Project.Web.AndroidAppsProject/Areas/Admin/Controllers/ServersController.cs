@@ -60,28 +60,22 @@ namespace Project.Web.AndroidAppsProject.Areas.Admin.Controllers
             }
         }
 
-        public async Task<IActionResult> Create(CreateServerDTO input)
-        {
-            return await SaveServer(() => _serverService.Create(input));
-        }
-        public async Task<IActionResult> CreateAd(CreateServerDTO input)
+        public Task<IActionResult> Create(CreateServerDTO input) =>
+            SaveServer(() => _serverService.Create(input));
+        public Task<IActionResult> CreateAd(CreateServerDTO input)
         {
             input.IsAd = true;
-            return await SaveServer(() => _serverService.Create(input));
+            return Create(input);
         }
         public async Task<IActionResult> Detail(int id)
         {
             var server = await _serverService.Detail(id);
             return Json(server);
         }
-        public async Task<IActionResult> Edit(EditServerDTO input)
-        {
-            return await SaveServer(() => _serverService.Edit(input));
-        }
-        public async Task<IActionResult> EditAd(EditServerDTO input)
-        {
-            return await SaveServer(() => _serverService.Edit(input));
-        }
+        public Task<IActionResult> Edit(EditServerDTO input) =>
+            SaveServer(() => _serverService.Edit(input));
+        public Task<IActionResult> EditAd(EditServerDTO input) =>
+            Edit(input);
         public async Task<IActionResult> ToggleIsAvailableInput(int id)
         {
             await _serverService.ToggleIsAvailableInput(id);

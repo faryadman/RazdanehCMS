@@ -41,6 +41,15 @@ public sealed class ServerRetrievalTests(SqlServerFixture fixture)
     }
 
     [Fact]
+    public async Task Both_id_lists_include_only_active_available_servers_including_ads()
+    {
+        await using var db = await CreateDatabaseAsync();
+        var expected = new[] { db.Available.Id, db.Advertisement.Id, db.OtherGroupServer.Id };
+        Assert.Equal(expected.Order(), (await db.Servers.GetActiveIds()).Order());
+        Assert.Equal(expected.Order(), (await db.Servers.GetAllIds()).Order());
+    }
+
+    [Fact]
     public async Task Repository_uses_the_request_context_and_scope_disposal_closes_its_sql_connection()
     {
         await using var database = await CreateDatabaseAsync();
