@@ -142,7 +142,7 @@ namespace Project.Application.Features.Services
 
             var dto = _mapper.Map<ServerDTO>(server);
 
-            dto.Config = UpdateConfig(dto.Config, dto.ConfigKey, dto.ConfigValue);
+            dto.Config = ServerConfig.Render(dto.Config, dto.ConfigKey, dto.ConfigValue);
 
             return dto;
         }
@@ -215,11 +215,6 @@ namespace Project.Application.Features.Services
             }
             return Task.FromResult(server);
 
-        }
-
-        private static string UpdateConfig(string config, string configKey, string configValue)
-        {
-            return config.Replace("@" + configKey, DateTime.Now.Ticks.ToString() + "." + configValue);
         }
 
         public async Task<ServerDTO> Detail(int id)
